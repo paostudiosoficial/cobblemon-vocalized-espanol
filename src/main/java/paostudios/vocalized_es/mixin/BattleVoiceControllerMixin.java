@@ -35,6 +35,7 @@ public class BattleVoiceControllerMixin {
 
     @Inject(method = "isActive", at = @At("HEAD"), cancellable = true)
     private void vocalizedEs$activo(CallbackInfoReturnable<Boolean> cir) {
+        Combate.tick();
         if (Microfono.actual() == Microfono.NUNCA) cir.setReturnValue(false);
     }
 

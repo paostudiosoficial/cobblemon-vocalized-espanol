@@ -24,10 +24,10 @@ public final class Texto {
             "vuelve", "volve", "regresa", "retirate", "ven aca", "ven aqui", "a tu pokeball");
 
     public static final List<String> SACAR = List.of(
-            "yo te elijo", "te elijo", "adelante", "sal", "ve");
+            "yo te elijo", "te elijo", "adelante", "sal", "ve", "be");
 
     public static final List<String> CAMBIAR = List.of(
-            "yo te elijo", "te elijo", "adelante", "cambio a", "cambia a", "cambiar a", "cambio", "ve");
+            "yo te elijo", "te elijo", "cambio", "cambia", "cambiar", "ve", "be");
 
     public static final List<String> HUIR = List.of(
             "huir", "huye", "huyamos", "escapar", "escapa", "escapemos", "corre");
@@ -65,7 +65,7 @@ public final class Texto {
     }
 
     public static boolean contieneAlguna(String texto, Collection<String> frases) {
-        for (String f : frases) if (contiene(texto, f)) return true;
+        for (String f : frases) if (contiene(texto, f) || f.endsWith("te elijo") && Fonetica.puntaje(texto, f) >= 0.85) return true;
         return false;
     }
 

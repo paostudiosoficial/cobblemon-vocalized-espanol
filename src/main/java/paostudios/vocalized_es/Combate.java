@@ -29,6 +29,11 @@ import net.minecraft.client.Minecraft;
 public final class Combate {
     private static volatile ShowdownMoveset.Gimmick gimmickPendiente;
     private static volatile SingleActionRequest pedidoPendiente;
+    private static volatile String ataqueTexto = "";
+    private static volatile UUID ataqueDe;
+    private static volatile long ataqueHasta;
+    private static volatile UUID nombrado;
+    private static volatile long nombradoHasta;
 
     private Combate() {
     }
@@ -77,10 +82,21 @@ public final class Combate {
 
         String mov = forzado ? null : movimiento(t, r);
         Pokemon p = Equipo.buscar(t, cambiable(b));
-        if (p != null && (forzado || mov == null || Texto.contieneAlguna(t, Texto.CAMBIAR))) {
-            responder(b, r, new SwitchActionResponse(p.getUuid()));
+        if (Texto.contieneAlguna(t, Texto.CAMBIAR)) {
+            UUID elegido = p != null ? p.getUuid() : nombrado(b);
+            nombrado = null;
+            if (elegido == null || (!forzado && r.getMoveSet().getTrapped())) return true;
+            gimmickPendiente = null;
+            pedidoPendiente = null;
+            ataqueTexto = t;
+            ataqueDe = elegido;
+            ataqueHasta = System.currentTimeMillis() + 60000;
+            responder(b, r, new SwitchActionResponse(elegido));
             return true;
         }
+        ataqueDe = null;
+        nombrado = p == null || mov != null ? null : p.getUuid();
+        nombradoHasta = System.currentTimeMillis() + 4000;
 
         ShowdownMoveset.Gimmick g = forzado ? null : gimmick(t, r.getMoveSet());
         if (mov == null && g != null) {
@@ -109,6 +125,30 @@ public final class Combate {
             return true;
         }
         return false;
+    }
+
+    public static void tick() {
+        UUID de = ataqueDe;
+        if (de == null) return;
+        ClientBattle b = CobblemonClient.INSTANCE.getBattle();
+        if (b == null || System.currentTimeMillis() > ataqueHasta) {
+            ataqueDe = null;
+            return;
+        }
+        SingleActionRequest r = b.getMustChoose() ? b.getFirstUnansweredRequest() : null;
+        if (r == null || r.getMoveSet() == null || r.getResponse() != null || !de.equals(activo(r))) return;
+        ataqueDe = null;
+        String mov = movimiento(ataqueTexto, r);
+        if (mov == null) return;
+        ActiveClientBattlePokemon obj = objetivo(ataqueTexto, b, r);
+        BattleVoiceController.selectMove(mov, obj == null ? null : obj.getPNX());
+    }
+
+    private static UUID nombrado(ClientBattle b) {
+        UUID u = nombrado;
+        if (u == null || System.currentTimeMillis() > nombradoHasta) return null;
+        for (Pokemon p : Equipo.lista()) if (p.getUuid().equals(u) && cambiable(b).test(p)) return u;
+        return null;
     }
 
     private static ShowdownMoveset.Gimmick gimmick(String t, ShowdownMoveset ms) {
